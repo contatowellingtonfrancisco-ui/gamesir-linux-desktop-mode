@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+
+# Pause Makima while a Steam game process is active.
+# When no SteamLaunch AppId= process is found, start Makima again.
+
+MAKIMA_SERVICE="makima.service"
+
+while true; do
+    if pgrep -af '[S]teamLaunch AppId=' >/dev/null; then
+        systemctl --user stop "$MAKIMA_SERVICE"
+    else
+        systemctl --user start "$MAKIMA_SERVICE"
+    fi
+
+    sleep 1
+done
