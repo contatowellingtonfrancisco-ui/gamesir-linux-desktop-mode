@@ -1,47 +1,84 @@
 # GameSir Linux Desktop Mode
 
-Use um controle GameSir como mouse no desktop Linux e devolva o controle aos jogos da Steam automaticamente.
+Transforme um controle GameSir em mouse no desktop Linux e pause esse comportamento automaticamente enquanto um jogo da Steam estiver aberto.
 
-> **Status:** configuração funcional testada em um ambiente específico. Este projeto é uma documentação comunitária independente, não oficial da GameSir, do Makima ou da Valve.
+> **Status:** documentação baseada em uma configuração real testada em Fedora 45 + Hyprland + Wayland, com GameSir Nova Lite e Steam Flatpak. Projeto comunitário independente, sem vínculo oficial com GameSir, Makima ou Valve.
 
-## O que este projeto faz
+## Ambiente testado
 
-- Usa o analógico esquerdo para mover o cursor.
-- Usa o analógico direito para rolar páginas.
-- Mapeia botões para cliques, atalhos e abertura de aplicativos.
-- Interrompe o Makima enquanto um jogo da Steam está em execução.
-- Reativa o Makima quando o jogo termina.
-- Inicia os serviços automaticamente na sessão do usuário.
-
-## Ambiente em que foi testado
-
-| Componente | Ambiente |
+| Componente | Versão / configuração |
 | --- | --- |
-| Distribuição | Fedora Linux 45 |
-| Sessão gráfica | Hyprland / Wayland |
-| Controle | GameSir Nova Lite |
-| Mapeamento | [Makima](https://github.com/cyber-sushi/makima) |
-| Steam | Flatpak |
-| Gerenciamento de serviços | systemd --user |
+| Sistema | Fedora Linux 45 |
+| Sessão gráfica | Hyprland 0.57.2 / Wayland |
+| Controle | GameSir Nova Lite (identificado pelo Linux como Zikway HID gamepad) |
+| Ferramenta de mapeamento | [Makima](https://github.com/cyber-sushi/makima) |
+| Steam | Flatpak, pacote `com.valvesoftware.Steam` |
+| Inicialização | `systemd --user` |
 
-Outras distribuições, controles e formas de instalação da Steam podem exigir adaptações. Não presuma compatibilidade sem testar.
+O foco principal é Fedora + Hyprland. Outras distribuições, ambientes gráficos, controles e instalações da Steam podem exigir adaptações e ainda não são considerados testados.
+
+## Resultado
+
+- Analógico esquerdo move o cursor.
+- Analógico direito controla a rolagem.
+- Botões executam cliques, atalhos e comandos.
+- Makima é interrompido enquanto um jogo Steam está em execução.
+- Makima volta a iniciar quando o jogo termina.
+- Os serviços iniciam automaticamente na sessão do usuário.
 
 ## Como funciona
 
-O Makima recebe os eventos do controle e os transforma em ações de mouse e teclado. Um segundo serviço verifica a cada segundo se existe um processo com o argumento `SteamLaunch AppId=`:
+O Makima lê os eventos do controle e os converte em ações de mouse e teclado. Um serviço auxiliar verifica a cada segundo se existe um processo contendo `SteamLaunch AppId=`:
 
-- Se encontrar esse argumento, interrompe `makima.service`, liberando o controle para o jogo.
-- Se não encontrar, inicia `makima.service`, devolvendo o controle ao desktop.
+- Encontrou: para `makima.service`, para que o controle fique disponível ao jogo.
+- Não encontrou: inicia `makima.service`, devolvendo o controle ao desktop.
 
-O padrão foi observado durante testes com a Steam aberta na biblioteca e com o jogo Asleep. A detecção por linha de comando é uma solução prática, mas pode variar conforme a versão da Steam, o runtime e o modo como um jogo é iniciado.
+Esse método foi validado com a Steam aberta na biblioteca e durante a execução do jogo Asleep (AppID 1583850), usando Steam Flatpak. A detecção por linha de comando é uma heurística: outros jogos, versões da Steam ou runtimes podem se comportar de forma diferente.
 
-## Mapeamento de exemplo
+## 1. Instalar e compilar o Makima
 
-Este é o mapeamento usado no ambiente de teste. Os comandos de Netflix e Crunchyroll são apenas exemplos e podem ser substituídos.
+Siga também as instruções e dependências oficiais do projeto: [cyber-sushi/makima](https://github.com/cyber-sushi/makima).
 
-| Controle | Ação |
+No ambiente usado para este tutorial, o código foi compilado localmente:
+
+```bash
+git clone https://github.com/cyber-sushi/makima.git
+cd makima
+cargo build --release
+```
+
+O executável resultante fica em:
+
+```text
+~/makima/target/release/makima
+```
+
+Confirme que o dispositivo virtual de entrada existe:
+
+```bash
+ls -l /dev/uinput
+```
+
+Se o arquivo não existir ou o Makima não tiver permissão para usá-lo, pare e consulte a documentação da sua distribuição antes de continuar. Não altere permissões do sistema às cegas.
+
+## 2. Instalar a configuração do controle
+
+O exemplo deste repositório está em [config/Zikway HID gamepad.toml](config/Zikway%20HID%20gamepad.toml).
+
+Crie a pasta de configuração e copie o arquivo:
+
+```bash
+mkdir -p ~/.config/makima
+cp "config/Zikway HID gamepad.toml" ~/.config/makima/
+```
+
+Execute o Makima no terminal uma primeira vez para verificar se ele reconhece o controle. O dispositivo usado no teste apareceu como `Zikway HID gamepad`.
+
+### Mapeamento padrão
+
+| Botão / eixo | Ação |
 | --- | --- |
-| Analógico esquerdo | Cursor do mouse |
+| Analógico esquerdo | Cursor |
 | Analógico direito | Scroll |
 | A | Clique esquerdo |
 | B | Clique direito |
@@ -50,78 +87,38 @@ Este é o mapeamento usado no ambiente de teste. Os comandos de Netflix e Crunch
 | RT | Abrir Crunchyroll no Firefox |
 | Start | Play/Pause |
 | Select | Escape |
-| LB | Page Up |
-| RB | Page Down |
-| L3 | Voltar |
-| R3 | Avançar |
+| LB / RB | Page Up / Page Down |
+| L3 / R3 | Voltar / Avançar |
 
-## Arquivos do systemd
+Os comandos de Firefox, Netflix e Crunchyroll são exemplos pessoais. Edite a seção `[commands]` do TOML se quiser outros aplicativos ou ações.
 
-### Makima
+## 3. Configurar os serviços do usuário
 
-Crie `~/.config/systemd/user/makima.service`:
+Os arquivos prontos estão na pasta [systemd](systemd/).
 
-```ini
-[Unit]
-Description=Makima Gamepad Mouse Controller
-After=graphical-session.target
-
-[Service]
-Type=simple
-ExecStart=/home/SEU_USUARIO/makima/target/release/makima
-Restart=on-failure
-RestartSec=3
-
-[Install]
-WantedBy=default.target
-```
-
-Substitua `/home/SEU_USUARIO/makima/target/release/makima` pelo caminho real do executável Makima no seu computador.
-
-### Monitor da Steam
-
-Crie `~/.local/bin/makima-steam-monitor`:
+Crie as pastas necessárias:
 
 ```bash
-#!/usr/bin/bash
-
-MAKIMA_SERVICE="makima.service"
-
-while true; do
-    if pgrep -af '[S]teamLaunch AppId=' >/dev/null; then
-        systemctl --user stop "$MAKIMA_SERVICE"
-    else
-        systemctl --user start "$MAKIMA_SERVICE"
-    fi
-
-    sleep 1
-done
+mkdir -p ~/.config/systemd/user ~/.local/bin
 ```
 
-Dê permissão de execução:
+Copie o serviço do Makima:
 
 ```bash
+cp systemd/makima.service ~/.config/systemd/user/
+```
+
+O serviço usa `%h/makima/target/release/makima`, que corresponde a `/home/SEU_USUARIO/makima/target/release/makima`. Se você compilou o Makima em outro local, edite `ExecStart` no arquivo `~/.config/systemd/user/makima.service`.
+
+Copie o monitor e seu serviço:
+
+```bash
+cp scripts/makima-steam-monitor ~/.local/bin/
 chmod +x ~/.local/bin/makima-steam-monitor
+cp systemd/makima-steam-monitor.service ~/.config/systemd/user/
 ```
 
-Crie `~/.config/systemd/user/makima-steam-monitor.service`:
-
-```ini
-[Unit]
-Description=Makima Steam Game Monitor
-After=graphical-session.target
-
-[Service]
-Type=simple
-ExecStart=%h/.local/bin/makima-steam-monitor
-Restart=always
-RestartSec=2
-
-[Install]
-WantedBy=default.target
-```
-
-Recarregue e ative os serviços:
+Ative os serviços:
 
 ```bash
 systemctl --user daemon-reload
@@ -129,25 +126,57 @@ systemctl --user enable --now makima.service
 systemctl --user enable --now makima-steam-monitor.service
 ```
 
-Verifique o monitor:
+Confira o estado:
 
 ```bash
+systemctl --user status makima.service
 systemctl --user status makima-steam-monitor.service
 ```
 
-## Observações importantes
+## 4. Testar a alternância com a Steam
 
-- O caminho do executável Makima precisa ser ajustado para cada usuário.
-- O exemplo pressupõe que `pgrep` esteja instalado e que os processos do runtime Steam sejam visíveis na sessão do usuário.
-- O monitor pode iniciar o Makima mesmo que o controle esteja desconectado. A reconexão automática do controle não foi validada neste tutorial.
-- Se você usa Steam de outra forma que não Flatpak, valide a detecção antes de depender dela.
-- Faça backup dos seus arquivos antes de substituir configurações existentes.
-- Para interromper o monitor: `systemctl --user disable --now makima-steam-monitor.service`.
+1. Deixe a Steam aberta na biblioteca, sem jogo em execução.
+2. Confirme que o Makima está ativo e que o controle move o cursor.
+3. Inicie um jogo pela Steam.
+4. Durante o jogo, o monitor deve parar o Makima.
+5. Feche o jogo.
+6. O monitor deve iniciar o Makima novamente.
+
+Para observar os registros:
+
+```bash
+journalctl --user -u makima.service -f
+```
+
+Em outro terminal:
+
+```bash
+journalctl --user -u makima-steam-monitor.service -f
+```
+
+## 5. Desativar ou remover os serviços
+
+Para parar e desativar a inicialização automática:
+
+```bash
+systemctl --user disable --now makima-steam-monitor.service
+systemctl --user disable --now makima.service
+```
+
+Isso não remove os arquivos de configuração nem desinstala o Makima.
+
+## Limitações conhecidas
+
+- **Controle conectado depois do Makima:** no ambiente testado, se o Makima iniciar sem o controle conectado, ele não detecta automaticamente uma conexão posterior. Foi necessário executar `systemctl --user restart makima.service`. Reconexão automática ainda não está implementada.
+- **Detecção de jogos:** o monitor procura o texto `SteamLaunch AppId=` na linha de comando dos processos. É uma solução validada no ambiente descrito, não uma garantia para toda instalação Steam.
+- **Controle e identificação:** o arquivo de configuração usa o nome de dispositivo `Zikway HID gamepad`. Outro modelo ou modo de conexão pode aparecer com nome diferente.
+- **Permissões:** não execute Makima como root por padrão. Verifique primeiro as permissões e orientações oficiais do Makima e do Fedora.
+- **Personalização:** revise os comandos da configuração antes de usar; os exemplos abrem sites no Firefox.
 
 ## Contribuições
 
-Relatos de testes em outras distribuições, controles e versões da Steam são bem-vindos. Ao contribuir, informe seu sistema, tipo de sessão gráfica, modelo do controle e forma de instalação da Steam.
+Relatos de testes são bem-vindos. Ao abrir uma issue ou pull request, informe distribuição e versão, ambiente gráfico, sessão (Wayland/X11), modelo do controle e formato de instalação da Steam.
 
 ## Licença
 
-A licença ainda será definida. Até lá, consulte o mantenedor antes de redistribuir ou incorporar o conteúdo deste repositório em outros projetos.
+A licença deste repositório ainda não foi definida. Até que seja adicionada, não presuma permissão para redistribuir ou reutilizar o conteúdo.
