@@ -1,0 +1,12 @@
+[Unit]
+Description=Makima Gamepad Mouse Controller
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/makima/target/release/makima
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
