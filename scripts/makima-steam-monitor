@@ -1,12 +1,17 @@
 #!/usr/bin/bash
 
-# Pause Makima while a Steam game process is active.
-# When no SteamLaunch AppId= process is found, start Makima again.
+# Nexus 2000: pause desktop remapping while a configured game/launcher is open.
+# Steam: pause only while a Steam game is running.
+# Heroic, RetroArch and PCSX2: pause while the application process is open.
 
 MAKIMA_SERVICE="makima.service"
 
 while true; do
-    if pgrep -af '[S]teamLaunch AppId=' >/dev/null; then
+    if pgrep -af '[S]teamLaunch AppId=' >/dev/null \
+        || pgrep -x heroic >/dev/null \
+        || pgrep -x retroarch >/dev/null \
+        || pgrep -x pcsx2-qt >/dev/null; then
+
         systemctl --user stop "$MAKIMA_SERVICE"
     else
         systemctl --user start "$MAKIMA_SERVICE"
