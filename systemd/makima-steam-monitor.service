@@ -1,5 +1,5 @@
 [Unit]
-Description=Makima Steam Game Monitor
+Description=Nexus 2000 Application Mode Monitor
 After=graphical-session.target
 
 [Service]
