@@ -5,11 +5,17 @@ BTN_SELECT = ["KEY_ESC"]
 BTN_START = ["KEY_PLAYPAUSE"]
 BTN_TL = ["KEY_PAGEUP"]
 BTN_TR = ["KEY_PAGEDOWN"]
-BTN_THUMBL = ["KEY_BACK"]
-BTN_THUMBR = ["KEY_FORWARD"]
+BTN_THUMBL = ["KEY_LEFTMETA", "KEY_F"]
+BTN_THUMBR = ["KEY_LEFTMETA", "KEY_Q"]
+
+BTN_DPAD_UP = ["KEY_G"]
+BTN_DPAD_DOWN = ["KEY_V"]
+BTN_DPAD_LEFT = ["KEY_S"]
+BTN_DPAD_RIGHT = ["KEY_D"]
 
 [commands]
 BTN_NORTH = ["firefox"]
+BTN_WEST = ["pkill --signal RTMIN -x wvkbd-deskintl"]
 BTN_TL2 = ["firefox --new-window https://www.netflix.com/"]
 BTN_TR2 = ["firefox --new-window https://www.crunchyroll.com/"]
 
@@ -17,7 +23,7 @@ BTN_TR2 = ["firefox --new-window https://www.crunchyroll.com/"]
 LSTICK = "cursor"
 RSTICK = "scroll"
 
-LSTICK_SENSITIVITY = "15"
+LSTICK_SENSITIVITY = "20"
 RSTICK_SENSITIVITY = "6"
 
 LSTICK_DEADZONE = "10"
