@@ -1,0 +1,9 @@
+[Unit]
+Description=Virtual Keyboard (wvkbd)
+
+[Service]
+ExecStart=%h/wvkbd/wvkbd-deskintl
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
