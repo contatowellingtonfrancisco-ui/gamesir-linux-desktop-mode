@@ -1,9 +1,12 @@
 [Unit]
 Description=Virtual Keyboard (wvkbd)
+StartLimitIntervalSec=60
+StartLimitBurst=10
 
 [Service]
 ExecStart=%h/wvkbd/wvkbd-deskintl
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=default.target
