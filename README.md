@@ -106,6 +106,24 @@ Siga as dependências e instruções de compilação do projeto. No ambiente tes
 
 O serviço opcional publicado em [systemd/wvkbd.service](systemd/wvkbd.service) inicia o teclado na sessão do usuário. O botão Y envia o sinal `SIGRTMIN` para alternar sua visibilidade.
 
+O serviço usa `Restart=on-failure` com intervalo de cinco segundos entre tentativas (`RestartSec=5`) e limita a dez tentativas em uma janela de 60 segundos (`StartLimitBurst=10` e `StartLimitIntervalSec=60`). Isso evita ciclos de reinicialização muito rápidos e permite novas tentativas caso o wvkbd falhe durante a inicialização da sessão gráfica. A política melhora a recuperação de falhas, mas não substitui a disponibilidade do display Wayland: se o serviço atingir o limite de tentativas, é necessário limpar o estado de falha e iniciá-lo novamente.
+
+Para verificar o serviço e consultar os registros:
+
+```bash
+systemctl --user status wvkbd.service --no-pager
+journalctl --user -u wvkbd.service -b --no-pager
+```
+
+Se o serviço tiver atingido `start-limit-hit`, depois que a sessão Wayland estiver disponível, recupere-o com:
+
+```bash
+systemctl --user reset-failed wvkbd.service
+systemctl --user restart wvkbd.service
+```
+
+A configuração publicada usa `%h/wvkbd/wvkbd-deskintl` para apontar ao binário no diretório pessoal do usuário. Ajuste o caminho em `ExecStart` se sua instalação estiver em outro local.
+
 ### 4. Instalar os serviços do usuário
 
 Os arquivos de serviço estão na pasta [systemd](systemd/). Crie os diretórios:
